@@ -251,6 +251,58 @@ const unitText=u=>u.parts.map(p=>p.p||'').join(' ');
 /* ---------- Quiz erzeugen (regelbasiert) ---------- */
 const DEF=/^((?:Der|Die|Das|Ein|Eine)\s+)?([A-ZÄÖÜ][\wäöüß-]+(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)\s+(ist|sind|nennt man|heißt|heißen|bedeutet)\s+(.{12,160})\.$/;
 const defOf=s=>{const m=s.match(DEF);if(!m||STOP.has(m[2].split(' ')[0]))return null;return{lead:(m[1]||'')+m[2]+' '+m[3],term:m[2],rest:m[4]}};
+/* ---------- Rechenaufgaben (Mathematik) ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const fr=(z,n)=>{const g=gcd(z,n);return(z/g)+'/'+(n/g)};
+const fmt=x=>String(Math.round(x*100)/100).replace('.',',');
+// Aufgaben-Bausteine: jede Funktion liefert {q, a, how}
+const CALC={
+  plus20:()=>{const a=rnd(2,15),b=rnd(2,20-a);return{q:`${a} + ${b} =`,a:a+b,how:`${a} + ${b} = ${a+b}`}},
+  minus20:()=>{const a=rnd(8,20),b=rnd(2,a-1);return{q:`${a} − ${b} =`,a:a-b,how:`${a} − ${b} = ${a-b}`}},
+  text20:()=>{const n=pick(['Lena','Tim','Mia','Ben','Ali','Sara']),a=rnd(8,18),b=rnd(2,a-2),d=pick(['Äpfel','Murmeln','Sticker','Stifte']);
+    return{q:`${n} hat ${a} ${d} und verschenkt ${b}. Wie viele ${d} hat ${n} noch?`,a:a-b,how:`${a} − ${b} = ${a-b}`}},
+  plus1000:()=>{const a=rnd(120,650),b=rnd(50,999-a);return{q:`${a} + ${b} =`,a:a+b,how:`Erst die Hunderter, dann Zehner und Einer: ${a} + ${b} = ${a+b}`}},
+  minus1000:()=>{const a=rnd(300,999),b=rnd(50,a-50);return{q:`${a} − ${b} =`,a:a-b,how:`${a} − ${b} = ${a-b}`}},
+  mal:()=>{const a=rnd(2,10),b=rnd(2,10);return{q:`${a} · ${b} =`,a:a*b,how:`${a} · ${b} = ${a*b} (Einmaleins)`}},
+  teilen:()=>{const b=rnd(2,10),c=rnd(2,10);return{q:`${b*c} : ${b} =`,a:c,how:`${b} · ${c} = ${b*c}, also ${b*c} : ${b} = ${c}`}},
+  textmal:()=>{const k=rnd(3,8),p=rnd(2,9);return{q:`Eine Packung hat ${p} Kekse. Wie viele Kekse sind in ${k} Packungen?`,a:k*p,how:`${k} · ${p} = ${k*p}`}},
+  umfang:()=>{const a=rnd(3,15),b=rnd(2,12);return{q:`Ein Rechteck ist ${a} cm lang und ${b} cm breit. Wie groß ist der Umfang in cm?`,a:2*(a+b),how:`U = 2 · (${a} + ${b}) = ${2*(a+b)} cm`}},
+  flaeche:()=>{const a=rnd(3,15),b=rnd(2,12);return{q:`Ein Rechteck ist ${a} cm lang und ${b} cm breit. Wie groß ist die Fläche in cm²?`,a:a*b,how:`A = ${a} · ${b} = ${a*b} cm²`}},
+  malgross:()=>{const a=rnd(12,99),b=rnd(3,9);return{q:`${a} · ${b} =`,a:a*b,how:`${a} · ${b} = ${a*b}`}},
+  kuerzen:()=>{const n=pick([4,6,8,10,12]),z=rnd(1,n-1),k=rnd(2,5);if(gcd(z,n)!==1)return CALC.kuerzen();
+    return{q:`Kürze so weit wie möglich: ${z*k}/${n*k}`,a:z+'/'+n,frac:true,how:`Zähler und Nenner durch ${k} teilen: ${z*k}/${n*k} = ${z}/${n}`}},
+  bruchplus:()=>{const n=pick([5,7,8,9,10,12]),a=rnd(1,n-2),b=rnd(1,n-1-a);return{q:`${a}/${n} + ${b}/${n} = (als Bruch)`,a:fr(a+b,n),frac:true,how:`Gleicher Nenner: Zähler addieren. ${a} + ${b} = ${a+b}, also ${a+b}/${n}${gcd(a+b,n)>1?' = '+fr(a+b,n):''}`}},
+  bruchvon:()=>{const n=pick([2,3,4,5,10]),k=rnd(2,9);return{q:`Wie viel ist 1/${n} von ${n*k}?`,a:k,how:`${n*k} : ${n} = ${k}`}},
+  prozent:()=>{const p=pick([10,20,25,50,5]),g=pick([40,60,80,120,200,300]);return{q:`Wie viel sind ${p} % von ${g}?`,a:g*p/100,how:`${g} · ${p} : 100 = ${fmt(g*p/100)}`}},
+  negativ:()=>{const a=rnd(-12,8),b=rnd(-9,-1);const P=x=>x<0?`(${x})`:x;return{q:`${P(a)} + ${P(b)} =`,a:a+b,how:`${P(a)} + ${P(b)} = ${a+b}`}},
+  pythagoras:()=>{const [x,y,z]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]]);return{q:`Ein rechtwinkliges Dreieck hat die Katheten ${x} cm und ${y} cm. Wie lang ist die Hypotenuse in cm?`,a:z,how:`c² = ${x}² + ${y}² = ${x*x} + ${y*y} = ${z*z}, also c = ${z} cm`}},
+  funktion:()=>{const k=rnd(-3,4)||2,d=rnd(-5,6),x=rnd(-3,5);return{q:`y = ${k}·x ${d<0?'−':'+'} ${Math.abs(d)}. Wie groß ist y für x = ${x}?`,a:k*x+d,how:`y = ${k} · ${x} ${d<0?'−':'+'} ${Math.abs(d)} = ${k*x+d}`}},
+  gleichung:()=>{const x=rnd(2,12),a=rnd(2,6),b=rnd(1,15);return{q:`Löse: ${a}·x + ${b} = ${a*x+b}. x =`,a:x,how:`${a}·x = ${a*x+b} − ${b} = ${a*x}, also x = ${x}`}}
+};
+// Themen im Text erkennen, sonst Standard je Schulstufe
+const CALC_TOPICS=[[/plusrechn|minusrechn|zusammenz|wegnehm|summe|differenz/i,{vs12:['plus20','minus20','text20'],vs34:['plus1000','minus1000']}],
+  [/negative zahl|ganze zahlen/i,{ms12:['negativ'],ms34:['negativ']}],
+  [/einmaleins|malrechn|geteilt durch|produkt|quotient/i,{vs34:['mal','teilen','textmal'],ms12:['malgross']}],
+  [/rechteck|\bquadrat\b|flächeninhalt|umfang|würfel/i,{vs34:['umfang','flaeche'],ms12:['umfang','flaeche'],ms34:['flaeche']}],
+  [/bruch|brüche|zähler|nenner/i,{vs34:['bruchvon'],ms12:['kuerzen','bruchplus','bruchvon'],ms34:['kuerzen','bruchplus']}],
+  [/prozent/i,{ms12:['prozent'],ms34:['prozent']}],
+  [/pythagoras|hypotenuse|kathete/i,{ms34:['pythagoras']}],
+  [/funktion|steigung|gerade/i,{ms34:['funktion']}],
+  [/gleichung|variable/i,{ms12:['gleichung'],ms34:['gleichung']}]];
+const CALC_DEFAULT={vs12:['plus20','minus20','text20'],vs34:['mal','teilen','plus1000','minus1000'],ms12:['bruchvon','prozent','malgross'],ms34:['gleichung','prozent','funktion']};
+function calcKinds(test,unit){const txt=unitText(unit);const g=test.grade||'vs34';const k=new Set();
+  CALC_TOPICS.forEach(([re,m])=>{if(re.test(txt)&&m[g])m[g].forEach(x=>k.add(x))});
+  return k.size?[...k]:CALC_DEFAULT[g]}
+function genCalc(test,unit,n){const kinds=calcKinds(test,unit);const out=[];const seen=new Set();
+  for(let i=0;out.length<n&&i<n*10;i++){const c=CALC[kinds[out.length%kinds.length]]();if(seen.has(c.q))continue;seen.add(c.q);
+    out.push({type:'calc',q:c.q,a:String(c.a).replace('.',','),how:c.how,frac:!!c.frac,src:c.how})}
+  return out}
+const isMath=t=>t.cat==='Mathematik';
+function checkCalc(given,q){const g=given.replace(/\s/g,'').replace(/cm²?$/,'').replace('−','-');
+  if(q.frac)return g===q.a;
+  const a=parseFloat(q.a.replace(',','.')),b=parseFloat(g.replace(',','.'));return!isNaN(b)&&Math.abs(a-b)<1e-9}
+
 function genQuiz(test,unit){
   const g=test.grade||'vs34',ms=g.startsWith('ms'),young=g==='vs12';
   const nOpt=young?3:4,target=young?5:ms?9:7;
@@ -302,10 +354,11 @@ function genQuiz(test,unit){
     qs.push({type:'tf',q:isTrue?s:fake,a:isTrue?'Richtig':'Falsch',opts:['Richtig','Falsch'],src:s});used.add(s)}
   // aufbauend: erst Grundbegriffe, dann dem Text entlang, Eintippen (schwerer) zum Schluss
   const rank=q=>q.def?0:q.type==='type'?2:1;
-  const sel=shuffle(qs).slice(0,target);sel.forEach(q=>{q.ctx=CTX.get(q.src)||'';q.pos=POS.get(q.src)??99});
-  return sel.sort((a,b)=>rank(a)-rank(b)||a.pos-b.pos)}
+  const nCalc=isMath(test)?Math.max(3,Math.round(target*0.6)):0;
+  const sel=shuffle(qs).slice(0,target-nCalc);sel.forEach(q=>{q.ctx=CTX.get(q.src)||'';q.pos=POS.get(q.src)??99});
+  return[...sel.sort((a,b)=>rank(a)-rank(b)||a.pos-b.pos),...(nCalc?genCalc(test,unit,nCalc):[])]}
 
-const QV=2;
+const QV=3;
 function createUnit(test,u){u.quiz=genQuiz(test,u);u.qv=QV;u.status=u.quiz.length?'bereit':'leer';save()}
 
 /* ---------- Punkte, Ziele, Abzeichen ---------- */
@@ -477,26 +530,31 @@ let Q=null;
 const PRAISE=['Super!','Richtig!','Klasse gemacht!','Genau so!','Stark!','Prima!'];
 const COMFORT=['Fast! Schau dir die richtige Antwort an.','Nicht schlimm – die Frage kommt am Ende nochmal.','Gut probiert! So steht es im Text:'];
 function viewQuiz(m){const t=T();const u=t.units.find(x=>x.id===curUnit);
-  if(!Q||Q.uid!==u.id)Q={uid:u.id,list:u.quiz.map((q,i)=>({...q,i,opts:q.type==='tf'?q.opts:shuffle(q.opts)})),pos:0,first:{},answered:false};
+  if(!Q||Q.uid!==u.id){const nC=u.quiz.filter(q=>q.type==='calc').length;
+    const base=nC?[...u.quiz.filter(q=>q.type!=='calc'),...genCalc(t,u,nC)]:u.quiz; // jedes Mal neue Rechenaufgaben
+    Q={uid:u.id,list:base.map((q,i)=>({...q,i,opts:q.type==='tf'||!q.opts?q.opts:shuffle(q.opts)})),pos:0,first:{},answered:false}}
   if(Q.pos>=Q.list.length)return quizEnd(m,t,u);
   const q=Q.list[Q.pos];const total=u.quiz.length;const doneFirst=Object.keys(Q.first).length;
-  const head=q.type==='tf'?'Richtig oder falsch?':q.gap?'Welches Wort fehlt?':'Wähle die richtige Antwort';
+  const head=q.type==='calc'?'Rechne aus':q.type==='tf'?'Richtig oder falsch?':q.gap?'Welches Wort fehlt?':'Wähle die richtige Antwort';
   m.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ghost" id="quit">← Beenden</button><span class="small mute">Frage ${Math.min(doneFirst+1,total)} von ${total}${Q.pos>=total?' · Wiederholung':''}</span></div>
    <div class="bar" style="margin:14px 0 20px"><i style="width:${doneFirst/total*100}%"></i></div>
    <div class="card" style="max-width:720px;margin:0 auto"><p class="mute" style="margin:0">${head}</p>${q.ctx?`<p class="small mute" style="margin:8px 0 0">Im Text davor: „${esc(q.ctx)}“</p>`:''}<p class="q">${esc(q.q).replace('_____','<u style="text-decoration-thickness:3px">&nbsp;&nbsp;?&nbsp;&nbsp;</u>')}</p>
-   ${q.type==='type'?`<form id="tf"><input id="ti" autocomplete="off" placeholder="Wort eintippen" aria-label="Antwort"><div class="row" style="margin-top:10px"><button class="pri">Prüfen</button><button type="button" class="ghost" id="hint">Tipp</button></div></form>`:
+   ${q.type==='calc'?`<form id="cf"><input id="ci" autocomplete="off" inputmode="${q.frac?'text':'decimal'}" placeholder="${q.frac?'z. B. 3/4':'Ergebnis'}" aria-label="Ergebnis" style="font-size:24px;max-width:220px"><div class="row" style="margin-top:10px"><button class="pri">Prüfen</button></div></form>`:
+   q.type==='type'?`<form id="tf"><input id="ti" autocomplete="off" placeholder="Wort eintippen" aria-label="Antwort"><div class="row" style="margin-top:10px"><button class="pri">Prüfen</button><button type="button" class="ghost" id="hint">Tipp</button></div></form>`:
    `<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('')}</div>`}
    <div id="fb"></div></div>`;
   const answer=(given)=>{if(Q.answered)return;Q.answered=true;
-    const ok=q.type==='type'?lev(given.trim(),q.a)<=(q.a.length>6?1:0):given===q.a;
+    const ok=q.type==='calc'?checkCalc(given,q):q.type==='type'?lev(given.trim(),q.a)<=(q.a.length>6?1:0):given===q.a;
     if(!(q.i in Q.first)){Q.first[q.i]=ok}
-    if(!ok&&Q.pos<total*2)Q.list.push({...q,opts:q.type==='tf'?q.opts:shuffle(q.opts)});
+    if(!ok&&Q.pos<total*2)Q.list.push({...q,opts:q.type==='tf'||!q.opts?q.opts:shuffle(q.opts)});
+    const ci=$('#ci');if(ci){ci.disabled=true;ci.style.borderColor=ok?'var(--ok)':'var(--bad)';m.querySelector('#cf button').disabled=true}
     m.querySelectorAll('.opt').forEach(b=>{const o=q.opts[b.dataset.o];if(o===q.a)b.classList.add('ok');else if(o===given)b.classList.add('bad');b.disabled=true});
     const showSrc=!ok||q.type==='tf'&&q.a==='Falsch';
-    $('#fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?pick(PRAISE):pick(COMFORT)}</b>${!ok&&q.type!=='tf'?'<br>Richtige Antwort: <b>'+esc(q.a)+'</b>':''}${showSrc?'<br><span class="small">Im Text steht: „'+esc(q.src)+'“</span>':''}</div>
+    $('#fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?pick(PRAISE):q.type==='calc'?pick(['Fast! Schau dir den Rechenweg an.','Nicht schlimm – so wird gerechnet:']):pick(COMFORT)}</b>${!ok&&q.type!=='tf'?'<br>Richtige Antwort: <b>'+esc(q.a)+'</b>':''}${q.type==='calc'?(!ok?'<br><span class="small">So geht es: '+esc(q.how)+'</span>':''):showSrc?'<br><span class="small">Im Text steht: „'+esc(q.src)+'“</span>':''}</div>
      <button class="pri" id="nx" style="margin-top:12px;width:100%">Weiter</button>`;
     $('#nx').focus();$('#nx').onclick=()=>{Q.pos++;Q.answered=false;viewQuiz(m)}};
   m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(q.opts[b.dataset.o]));
+  const cf=$('#cf');if(cf){cf.onsubmit=e=>{e.preventDefault();const v=$('#ci').value.trim();if(!v){$('#ci').focus();return}answer(v)};$('#ci').focus()}
   const f=$('#tf');if(f){f.onsubmit=e=>{e.preventDefault();answer($('#ti').value)};$('#ti').focus();
     $('#hint').onclick=()=>{$('#ti').placeholder=q.a[0]+'… ('+q.a.length+' Buchstaben)'}}
   $('#quit').onclick=()=>{Q=null;view='unit';render()};m.onclick=null}
