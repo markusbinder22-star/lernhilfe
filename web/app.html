@@ -80,7 +80,7 @@ main{padding:10px 0 60px}
 .badge{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center}
 .badge.off{opacity:.4}
 .badge svg{width:42px;height:42px}
-dialog{border:0;border-radius:20px;padding:22px;max-width:min(92vw,440px);background:var(--bg);color:var(--ink)}
+dialog{border:0;border-radius:20px;padding:22px;width:min(92vw,560px);background:var(--bg);color:var(--ink)}
 .note{background:var(--blueSoft);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 dialog::backdrop{background:#0006}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;z-index:9;max-width:90vw}
@@ -137,7 +137,7 @@ function sentences(text){
   t=t.replace(/(\d)\.(\s)(?=[a-zäöü])/g,'$1§d§$2');
   const out=t.split(/(?<=[.!?:])\s+(?=[A-ZÄÖÜ0-9„"(])/);
   return out.map(s=>s.replace(/§\d+§/g,'.').replace(/§d§/g,'.').trim()).filter(s=>s.length>1)}
-const STOP=new Set('In An Auf Zu Um Der Die Das Den Dem Des Ein Eine Einen Einem Einer Eines Er Sie Es Wir Ihr Ich Du Man Wer Was Wie Wo Wann Warum Welche Welcher Welches Dieser Diese Dieses Jeder Jede Jedes Alle Viele Manche Einige Andere Auch Aber Und Oder Denn Doch Dann Danach Damit Deshalb Daher Dabei Dort Hier Heute Mit Ohne Für Von Bei Nach Vor Über Unter Zwischen Durch Gegen Seit Bis Aus Als Wenn Weil Dass Ob Sind Ist Hat Haben Wird Werden Kann Können Muss Müssen Seite Kapitel Abbildung Bild Tabelle Aufgabe Beispiel Merke Mehr Teil Teile Jahr Jahre Jahren Zeit Mal Art Arten Frau Herr Dinge Ding Sache Weise Leben Menschen Mensch Ende Anfang Seiten Zum Zur Im Am Ins Beim Vom Nein Ja Bitte Danke Oft Immer Nie Sehr Nur Noch Schon So Nun Ganz Etwa Fast Kaum Teil Hälfte Lies Schreibe Kreuze Ergänze Finde Male Beantworte Überlege'.split(' '));
+const STOP=new Set('Englisch Deutsch Wort Wörter Satz Sätze In An Auf Zu Um Der Die Das Den Dem Des Ein Eine Einen Einem Einer Eines Er Sie Es Wir Ihr Ich Du Man Wer Was Wie Wo Wann Warum Welche Welcher Welches Dieser Diese Dieses Jeder Jede Jedes Alle Viele Manche Einige Andere Auch Aber Und Oder Denn Doch Dann Danach Damit Deshalb Daher Dabei Dort Hier Heute Mit Ohne Für Von Bei Nach Vor Über Unter Zwischen Durch Gegen Seit Bis Aus Als Wenn Weil Dass Ob Sind Ist Hat Haben Wird Werden Kann Können Muss Müssen Seite Kapitel Abbildung Bild Tabelle Aufgabe Beispiel Merke Mehr Teil Teile Jahr Jahre Jahren Zeit Mal Art Arten Frau Herr Dinge Ding Sache Weise Leben Menschen Mensch Ende Anfang Seiten Zum Zur Im Am Ins Beim Vom Nein Ja Bitte Danke Oft Immer Nie Sehr Nur Noch Schon So Nun Ganz Etwa Fast Kaum Teil Hälfte Lies Schreibe Kreuze Ergänze Finde Male Beantworte Überlege'.split(' '));
 function nounsOf(sentence){
   const w=sentence.replace(/[„“"‚‘(),;:!?.]/g,' ').split(/\s+/).filter(Boolean);
   const r=[];w.forEach((x,i)=>{if(i===0)return;if(/^[A-ZÄÖÜ][a-zäöüß]{3,}(-[A-ZÄÖÜa-zäöüß]+)?$/.test(x)&&!STOP.has(x))r.push(x)});return r}
@@ -341,7 +341,7 @@ function render(){stopSpeech();renderTop();const m=$('#main');
 function newTestHtml(){return`<div class="grid2" style="align-items:start;margin-top:10px">
  <div><h1>Lernstoff rein, Hörbuch und Quiz raus.</h1>
  <p class="mute">Eltern laden Schulstoff hoch (PDF, Word, Text). Die Lernhilfe ordnet ihn nach Seitenzahlen, teilt ihn in kleine Lerneinheiten und macht daraus ein vorgelesenes Hörbuch und ein Quiz. Alles bleibt auf diesem Gerät.</p>
- <button class="ghost" id="demo">Mit Beispielstoff ausprobieren</button></div>
+ <button class="ghost" id="demo">Beispieltest laden</button></div>
  <form class="card" id="nf"><h2>Neuer Test</h2>
   <label>Fach</label><div class="chips" id="cats">${CATS.map((c,i)=>`<button type="button" class="chip" aria-pressed="${i===0}" data-c="${c}">${c}</button>`).join('')}</div>
   <label for="tn">Name des Tests</label><input id="tn" required placeholder="z. B. Test 1, 1. Halbjahr">
@@ -353,8 +353,7 @@ function bindNew(){let cat=CATS[0];
   $('#nf').onsubmit=e=>{e.preventDefault();const t={id:uid(),cat,name:$('#tn').value.trim()||'Test',grade:$('#gr').value,pages:[],units:[],order:'',created:Date.now()};
     S.tests.push(t);S.active=t.id;save();view='parents';render()};
   const c=$('#cancel');if(c)c.onclick=()=>{view='path';render()};
-  $('#demo').onclick=()=>{const t={id:uid(),cat:'Sachunterricht',name:'Beispiel: Der Wald',grade:'vs34',pages:demoPages(),units:[],created:Date.now()};
-    t.order=orderPages(t.pages);buildUnits(t);t.units.slice(0,2).forEach(u=>createUnit(t,u));S.tests.push(t);S.active=t.id;save();view='path';render();toast('Beispiel geladen – 2 Teile sind schon bereit.')}}
+  $('#demo').onclick=()=>samplePicker($('#gr').value)}
 
 /* Startseite */
 function viewHome(m){const lv=level();
@@ -366,9 +365,10 @@ function viewHome(m){const lv=level();
     <button class="pri" data-open="${esc(t.id)}" style="width:100%">${done?'Weiterlernen':'Loslegen'}</button></section>`}).join('')}
    <section class="card" style="background:none;border:2px dashed var(--line);display:flex;flex-direction:column;justify-content:center;gap:10px">
     <h2>Neuer Stoff?</h2><p class="mute small">Fach und Testnamen wählen, dann den Stoff im Elternbereich hochladen.</p>
-    <button class="ghost" data-new>+ Neuen Test anlegen</button></section></div>`;
+    <button class="ghost" data-new>+ Neuen Test anlegen</button><button class="ghost" data-sample>Beispieltest laden</button></section></div>`;
   m.onclick=e=>{const o=e.target.closest('[data-open]');if(o){S.active=o.dataset.open;save();view='path';render();return}
-    if(e.target.closest('[data-new]')){view='new';render()}}}
+    if(e.target.closest('[data-new]')){view='new';render()}
+    if(e.target.closest('[data-sample]'))samplePicker()}}
 function goHome(){if(view==='home')return;
   dialog(`<h2>Zur Startseite?</h2><p>Möchten Sie wirklich zurück zur Startseite?${view==='quiz'?' Das laufende Quiz wird abgebrochen.':''}</p><div class="row" style="justify-content:flex-end"><button class="ghost" id="no">Abbrechen</button><button class="pri" id="yes">Ja, zur Startseite</button></div>`,d=>{
     d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{closeDlg();Q=null;view='home';render()};setTimeout(()=>d.querySelector('#yes').focus(),0)})}
@@ -588,23 +588,22 @@ function viewParents(m){
   q('#delT').onclick=()=>dialog(`<h2>Test löschen?</h2><p>„${esc(t.name)}“ mit allen Teilen und Ergebnissen wird gelöscht.</p><div class="row"><button class="ghost" id="no">Abbrechen</button><button class="pri" id="yes" style="background:var(--bad)">Löschen</button></div>`,d=>{
     d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{S.tests=S.tests.filter(x=>x!==t);S.active=S.tests[0]?.id||null;save();closeDlg();view='path';render()}})}
 
-/* Beispielstoff (Sachunterricht 3./4. Klasse) */
-function demoPages(){const P=(n,txt)=>({file:'Der Wald.pdf',idx:n,printed:n+11,lines:txt.split('\n')});
- return[P(2,`Die Tiere im Wald
-Im Wald leben viele Tiere. Das Reh ist ein scheues Tier und frisst Gräser, Knospen und junge Triebe. Der Fuchs jagt in der Dämmerung Mäuse und Kaninchen. Das Eichhörnchen sammelt im Herbst Nüsse und versteckt sie als Vorrat für den Winter.
-Der Specht klopft mit seinem kräftigen Schnabel Löcher in die Rinde. So findet er Insekten und Larven. Die Eule ist ein Nachttier. Sie kann in der Dunkelheit sehr gut sehen und hören.
-Ein Nahrungsnetz zeigt, wer wen frisst. Die Maus frisst Samen, der Fuchs frisst die Maus.`),
- P(1,`Der Wald
-Ein Wald ist eine große Fläche, auf der viele Bäume wachsen. In Österreich ist fast die Hälfte des Landes mit Wald bedeckt.
-Die Stockwerke des Waldes
-Der Wald ist wie ein Haus mit mehreren Stockwerken aufgebaut. Ganz unten liegt die Bodenschicht mit Laub, Moosen und Pilzen. Darüber wächst die Krautschicht mit Farnen, Gräsern und Blumen. Die Strauchschicht besteht aus Sträuchern wie Holunder und Haselnuss. Ganz oben ist die Baumschicht mit den Kronen der Bäume.
-Laubbäume und Nadelbäume
-Laubbäume haben breite Blätter, die im Herbst bunt werden und abfallen. Zu den Laubbäumen gehören die Buche, die Eiche und der Ahorn. Nadelbäume haben schmale Nadeln. Die Fichte und die Tanne behalten ihre Nadeln auch im Winter. Die Lärche ist der einzige Nadelbaum, der im Herbst seine Nadeln verliert.`),
- P(3,`Warum der Wald wichtig ist
-Der Wald ist für uns Menschen sehr wichtig. Die Bäume erzeugen Sauerstoff, den wir zum Atmen brauchen. Der Wald speichert Wasser wie ein Schwamm und schützt so vor Hochwasser. In den Bergen schützt der Schutzwald die Dörfer vor Lawinen und Muren.
-Ein Förster kümmert sich um den Wald. Er pflanzt junge Bäume und achtet darauf, dass der Wald gesund bleibt. Holz ist ein wichtiger Rohstoff. Aus Holz macht man Möbel, Papier und Brennholz.
-Regeln im Wald
-Im Wald verhalten wir uns leise, damit wir die Tiere nicht stören. Wir lassen keinen Müll liegen und machen kein Feuer. Pilze und Beeren isst man nur, wenn ein Erwachsener sie kennt.`)]}
+/* Beispieltests (Texte in beispiele.js) */
+/*BEISPIELE*/
+function loadSample(b){const t={id:uid(),cat:b.c,name:'Beispiel: '+b.n,grade:b.g,units:[],created:Date.now(),
+    pages:b.p.map((txt,i)=>({file:b.n,idx:i+1,printed:i+1,lines:txt.split('\n')}))};
+  t.order=orderPages(t.pages);buildUnits(t);t.units.slice(0,2).forEach(u=>createUnit(t,u));S.tests.push(t);S.active=t.id;save();closeDlg();view='path';render();
+  toast('Beispiel geladen – die ersten Teile sind bereit.')}
+function samplePicker(grade){let g=grade||S.lastGrade||'vs34';
+  const draw=d=>{const list=BEISPIELE.filter(b=>b.g===g);const have=new Set(S.tests.map(t=>t.name));
+    d.innerHTML=`<h2>Beispieltest laden</h2><p class="small mute">Eigene Übungstexte nach Lehrplan-Themen.</p>
+     <div class="chips" style="margin-bottom:14px">${GRADES.map(([k,l])=>`<button type="button" class="chip" aria-pressed="${k===g}" data-g="${k}">${l.replace('Volksschule','VS').replace('Mittelschule','MS')}</button>`).join('')}</div>
+     <div class="list" style="max-height:52vh;overflow:auto">${list.map(b=>`<button class="li" data-b="${BEISPIELE.indexOf(b)}" style="text-align:left;min-height:56px;cursor:pointer"><span class="tag b">${esc(b.c)}</span><span class="t"><b>${esc(b.n)}</b></span>${have.has('Beispiel: '+b.n)?'<span class="tag">schon geladen</span>':''}</button>`).join('')}</div>
+     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="ghost" id="cl">Schließen</button></div>`;
+    d.querySelector('#cl').onclick=closeDlg;
+    d.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{g=x.dataset.g;S.lastGrade=g;draw(d)});
+    d.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>loadSample(BEISPIELE[+x.dataset.b]))};
+  dialog('',draw)}
 
 /* Start */
 load();
@@ -629,6 +628,7 @@ async function checkUpdate(manual){if(!isDesktop())return;const inv=window.__TAU
         try{await inv('install_update')}catch(err){closeDlg();toast('Update hat nicht geklappt: '+err)}}})}
   catch(e){if(manual)toast('Keine Verbindung zum Update-Server.')}}
 window.lhCheckUpdate=checkUpdate;
+window.__lh={BEISPIELE,loadSample,createUnit,get S(){return S}}; // für automatische Tests
 setTimeout(()=>checkUpdate(false),2500);
 }
 </script>

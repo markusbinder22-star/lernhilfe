@@ -8,6 +8,7 @@ const parts = {
   '/*PDFJS*/': nm('pdfjs-dist/legacy/build/pdf.min.js'),
   '/*PDFWORKER*/': nm('pdfjs-dist/legacy/build/pdf.worker.min.js'),
   '/*MAMMOTH*/': nm('mammoth/mammoth.browser.min.js'),
+  '/*BEISPIELE*/': readFileSync(new URL('./beispiele.js', import.meta.url), 'utf8'),
 };
 for (const [k, v] of Object.entries(parts)) {
   if (v.includes('</script')) throw new Error(k + ' enthält </script');

@@ -1,6 +1,6 @@
 [package]
 name = "lernhilfe"
-version = "0.2.0"
+version = "0.3.0"
 description = "Lernhilfe – Hörbuch und Quiz aus Schulstoff"
 edition = "2021"
 
