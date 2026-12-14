@@ -1,0 +1,53 @@
+name: Windows-App bauen (Installationsdatei)
+
+# Startet bei einem Versions-Tag (z. B. v0.1.0) oder per Knopf unter Actions › Run workflow
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm install
+
+      - name: Piper (Sprachausgabe) herunterladen
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip -OutFile piper.zip
+          Expand-Archive piper.zip -DestinationPath src-tauri
+          Get-ChildItem src-tauri/piper | Select-Object -First 20
+
+      - name: Deutsche Stimme herunterladen (Thorsten, medium)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/voice | Out-Null
+          $base = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/medium"
+          Invoke-WebRequest "$base/de_DE-thorsten-medium.onnx" -OutFile src-tauri/voice/de_DE-thorsten-medium.onnx
+          Invoke-WebRequest "$base/de_DE-thorsten-medium.onnx.json" -OutFile src-tauri/voice/de_DE-thorsten-medium.onnx.json
+
+      - name: App-Symbole erzeugen
+        run: npx tauri icon app-icon.png
+
+      - name: Bauen und als Release veröffentlichen
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Lernhilfe v__VERSION__'
+          releaseBody: 'Installationsdatei herunterladen (Lernhilfe_..._x64-setup.exe), doppelklicken, fertig. Windows zeigt beim ersten Start eventuell „Der Computer wurde durch Windows geschützt“: auf „Weitere Informationen“ › „Trotzdem ausführen“ klicken.'
+          releaseDraft: false
+          prerelease: false
