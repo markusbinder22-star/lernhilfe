@@ -1,6 +1,6 @@
 {
   "name": "lernhilfe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Lernstoff hochladen, daraus Hörbuch und Quiz machen – gratis, lokal, ohne Server",
   "scripts": {

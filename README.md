@@ -20,7 +20,9 @@ Eltern laden Schulstoff hoch (PDF, Word, Text). Die Lernhilfe ordnet ihn nach Se
 
 ## Neue Version der Windows-App
 
-1. Versionsnummer in `package.json` und `src-tauri/tauri.conf.json` erhöhen.
+Ab Version 0.2.0 prüft die App beim Start, ob es ein Update gibt, und fragt „Jetzt installieren?“. Updates sind mit einem Schlüssel signiert (Repo-Secret `TAURI_SIGNING_PRIVATE_KEY`).
+
+1. Versionsnummer in `package.json`, `src-tauri/Cargo.toml` und `src-tauri/tauri.conf.json` erhöhen.
 2. Auf GitHub: **Actions › Windows-App bauen › Run workflow**. Nach ca. 15 Minuten liegt die `.exe` unter **Releases**.
 
 ## Lizenzen

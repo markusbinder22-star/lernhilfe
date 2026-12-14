@@ -553,7 +553,8 @@ function viewParents(m){
      <label for="eg">Schulstufe</label><select id="eg">${GRADES.map(([k,l])=>`<option value="${k}"${k===t.grade?' selected':''}>${l}</option>`).join('')}</select>
      <label for="en">Name</label><input id="en" value="${esc(t.name)}">
      <div class="row" style="margin-top:12px"><button class="ghost" id="saveSet">Speichern</button><button class="ghost" id="newT">Neuen Test anlegen</button><button class="ghost" id="delT" style="color:var(--bad)">Test löschen</button></div>
-     <p class="small mute" style="margin-top:12px">Alle Daten bleiben nur in diesem Browser auf diesem Gerät gespeichert.</p></details>
+     <p class="small mute" style="margin-top:12px">Alle Daten bleiben nur in diesem Browser auf diesem Gerät gespeichert.</p>
+     ${isDesktop()?'<p class="small" style="margin-top:8px"><span id="appVer" class="mute"></span> <button class="ghost" id="updBtn" type="button">Nach Updates suchen</button></p>':''}</details>
    </section></div>`;
   const status=$('#status');
   const addFiles=async files=>{const pages=[];const errs=[];
@@ -583,6 +584,7 @@ function viewParents(m){
   q('#saveSet').onclick=()=>{const g=q('#eg').value;const regen=g!==t.grade;t.grade=g;t.name=q('#en').value.trim()||t.name;
     if(regen&&t.pages.length){buildUnits(t);if(t.units[0])createUnit(t,t.units[0])}save();render();toast('Gespeichert.')};
   q('#newT').onclick=()=>{view='new';render()};
+  if(q('#updBtn')){q('#updBtn').onclick=()=>window.lhCheckUpdate(true);window.__TAURI__.core.invoke('app_version').then(v=>{const e=q('#appVer');if(e)e.textContent='Version '+v}).catch(()=>{})}
   q('#delT').onclick=()=>dialog(`<h2>Test löschen?</h2><p>„${esc(t.name)}“ mit allen Teilen und Ergebnissen wird gelöscht.</p><div class="row"><button class="ghost" id="no">Abbrechen</button><button class="pri" id="yes" style="background:var(--bad)">Löschen</button></div>`,d=>{
     d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{S.tests=S.tests.filter(x=>x!==t);S.active=S.tests[0]?.id||null;save();closeDlg();view='path';render()}})}
 
@@ -618,6 +620,16 @@ view=S.tests.length?'home':'new';
 $('#testSel').onchange=e=>{if(e.target.value==='__new'){view='new';render();return}S.active=e.target.value;save();view='path';render()};
 try{speechSynthesis.onvoiceschanged=()=>{if(view==='unit'&&!speech.on)render()}}catch(e){}
 render();
+/* Updates (nur Windows-App) */
+async function checkUpdate(manual){if(!isDesktop())return;const inv=window.__TAURI__.core.invoke;
+  try{const v=await inv('check_update');
+    if(!v){if(manual)toast('Die Lernhilfe ist aktuell.');return}
+    dialog(`<h2>Neue Version ${esc(v)}</h2><p>Eine neue Version der Lernhilfe ist da. Jetzt installieren? Das dauert etwa eine Minute, danach startet die App neu. Alle Tests und Punkte bleiben erhalten.</p><div class="row" style="justify-content:flex-end"><button class="ghost" id="no">Später</button><button class="pri" id="yes">Jetzt installieren</button></div>`,d=>{
+      d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=async e=>{e.target.disabled=true;e.target.textContent='Wird geladen …';
+        try{await inv('install_update')}catch(err){closeDlg();toast('Update hat nicht geklappt: '+err)}}})}
+  catch(e){if(manual)toast('Keine Verbindung zum Update-Server.')}}
+window.lhCheckUpdate=checkUpdate;
+setTimeout(()=>checkUpdate(false),2500);
 }
 </script>
 </body>

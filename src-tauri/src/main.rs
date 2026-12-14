@@ -8,6 +8,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tauri::Manager;
+use tauri_plugin_updater::UpdaterExt;
 
 const VOICE: &str = "de_DE-thorsten-medium.onnx";
 
@@ -94,10 +95,34 @@ async fn speak(app: tauri::AppHandle, text: String) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Prüft auf GitHub, ob es eine neuere Version gibt. Gibt die Versionsnummer zurück.
+#[tauri::command]
+async fn check_update(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    Ok(update.map(|u| u.version))
+}
+
+/// Lädt das Update, installiert es und startet die App neu.
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    if let Some(u) = update {
+        u.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+        app.restart();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn app_version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(TtsState::default())
-        .invoke_handler(tauri::generate_handler![speak])
+        .invoke_handler(tauri::generate_handler![speak, check_update, install_update, app_version])
         .run(tauri::generate_context!())
         .expect("Lernhilfe konnte nicht starten");
 }

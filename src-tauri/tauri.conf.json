@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lernhilfe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "at.lernhilfe.app",
   "build": {
     "frontendDist": "../dist",
@@ -10,17 +10,52 @@
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "Lernhilfe", "width": 1200, "height": 860, "minWidth": 380, "minHeight": 500 }
+      {
+        "title": "Lernhilfe",
+        "width": 1200,
+        "height": 860,
+        "minWidth": 380,
+        "minHeight": 500
+      }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
-    "resources": { "piper/": "piper/", "voice/": "voice/" },
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "piper/": "piper/",
+      "voice/": "voice/"
+    },
     "windows": {
-      "nsis": { "installMode": "currentUser", "languages": ["German"] }
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "German"
+        ]
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUwNDVBQUVCM0NGQkNDNUYKUldSZnpQczg2NnBGVUNSWWhrbm9CcFE5aDZCSHRFOEhzZG5ucm1QeU00L29xaGdUUnNpTytSSGgK",
+      "endpoints": [
+        "https://github.com/markusbinder22-star/lernhilfe/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
