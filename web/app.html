@@ -391,7 +391,8 @@ function viewPath(m){const t=T();const us=t.units||[];
 /* ---------- Vorlesen: Desktop-Piper (offline) > Web-Piper (einmal laden) > Systemstimme ---------- */
 let speech={on:false,i:0,list:[]};
 const isDesktop=()=>!!(window.__TAURI__&&window.__TAURI__.core);
-const canWebPiper=()=>location.protocol==='https:'||location.hostname==='localhost';
+const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+const canWebPiper=()=>!inFrame&&(location.protocol==='https:'||location.hostname==='localhost');
 const PIPER_VOICES=[['de_DE-thorsten-medium','Thorsten (männlich)'],['de_DE-kerstin-low','Kerstin (weiblich)'],['de_DE-ramona-low','Ramona (weiblich)']];
 const ENG={mode:isDesktop()?'desktop':'system',stop:null};
 let piperLib=null,audio=null,token=0;const wavCache=new Map();
